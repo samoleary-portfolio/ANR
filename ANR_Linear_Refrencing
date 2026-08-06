@@ -25,10 +25,13 @@ class ANR_LRS:
         initializes the LRS code
         '''
         #change for what ever your desktop is
-        arcpy.env.workspace = r"C:\Users\soleary\Documents\ArcGIS\Projects\MyProject"
+        #set workspace for shared/ collaberation folder
+        arcpy.env.workspace = r"" #personal desktop or collaberation folder
+        
 
         arcpy.env.overwriteOutput = True
         #doesn't make temporary layers, that would be better but oh well
+        self.workspace = ""
         self.travel_routes =  "Roads_ANR_Travel_Routes"
         self.rei_segments = "ANR_Forest_Road_Segments"
         self.joined_routes =  "joined_routes"
@@ -39,6 +42,7 @@ class ANR_LRS:
         self.diss = "dissolved"
         self.event_array = ["RoadCategory", "SharedSystem"]
         self.merge = "merge"
+        self.excel_event_table = "excel_event_table"
     
         
     def clean(self):
@@ -48,40 +52,27 @@ class ANR_LRS:
 
         '''
         #should yield the unique combination of the travel routes and rei segments 
-        #getting rid of global ID 
+ 
         
 
-        arcpy.management.Merge([self.rei_segments,self.travel_routes], self.joined_routes)
         
+        arcpy.analysis.SpatialJoin(
+            target_features="ANR_Forest_Road_Segments",
+            join_features="Roads_ANR_Travel_routes",
+            out_feature_class=self.joined_routes,
+            join_operation="JOIN_ONE_TO_ONE",
+            join_type="KEEP_ALL",
+            match_option="WITHIN_A_DISTANCE",
+            search_radius="10 Meters"
+        )
         arcpy.management.MakeFeatureLayer(self.joined_routes, "joined_routes_lyr")
         
         self.joined_routes =  arcpy.management.CopyFeatures("joined_routes_lyr",self.clean_routes)
-    
-        arcpy.management.AddField(self.joined_routes, 'merge_f', 'SHORT')
-        with arcpy.da.UpdateCursor(self.joined_routes,
-                ["merge_f"]) as cursor: 
-            for row in cursor:
-                row[0] = 1
-                cursor.updateRow(row)  
-    
-        arcpy.management.MultipartToSinglepart(self.joined_routes, self.merge)
-        arcpy.cartography.MergeDividedRoads(
-            in_features=self.merge, 
-            merge_field="merge_f", 
-            merge_distance="5 meters", 
-            out_features=self.joined_routes
-        )
-        
-        
-        
         #standardize variables as well, eg all layers use the same thing for segment id, etc
         
         #needs to be a layer, not feature class in order to work 
         
-      
-        #look at returned layer 
-        # idk if this actually exports the selected features 
-        #self.joined_routes = "dist1_roads"
+       
         
         return self.joined_routes 
                         
@@ -102,17 +93,15 @@ class ANR_LRS:
         with arcpy.da.UpdateCursor(self.clean_routes,
                 ["ANRDIST","RoadName", "RoadID","RoadNum"]) as cursor: # polyid removed 
             for row in cursor:
-                #index the road name with no spaces, store as string in road_num
                 #transform segemnt id into string 
                 #concatinate dist_num, road_num, and segment_id
                  # District number as string
                 #index the district number, store as string in dist_num
                 dist_str = str(row[0]) if row[0] is not None else ""
-                 #extract parcel id from cursor
                 
                 dist_dig = dist_str[-1] if dist_str else "0"
                 
-                # Road name cleaned (remove spaces, optionally uppercase)
+                
                  
                 road_str = str(row[1]).replace(" ", "").replace("Road","Rd") if row[1] else ""
                 row[1] = road_str
@@ -131,59 +120,20 @@ class ANR_LRS:
                 row[2] = full_id
                 cursor.updateRow(row)  
             self.joined_route = self.clean_routes
-            arcpy.management.MultipartToSinglepart(self.joined_routes, self.merge)
-            arcpy.cartography.MergeDividedRoads(
-                in_features=self.merge, 
-                merge_field="merge_f", 
-                merge_distance="5 meters", 
-                out_features=self.joined_routes
-                )
-            return self.clean_routes
+            
+            
+            return self.joined_routes
         #take ANRDIST, RoadName and SegmentID and concatinate them
    
-    def remove_columns(self,field):
-      
-      
     
-        """
-        Removes all fields from a feature class except those specified.
-        
-        Parameters
-        ----------
-        feature_class : str
-            Path to the feature class or table.
-        fields_to_keep : list
-            List of field names to retain.
-        """
-        #resets the layer each time 
-        #required fields to be kept
-        required_fields = ["OBJECTID","ANRDIST","RoadName","unique_road", "RoadID","length",field]
-        # Combine user-specified fields with required fields
-        keep = {f.upper() for f in field}
-        keep.update(field.upper() for field in required_fields)
-        
-        # Identify deletable fields
-        delete_fields = []
-        
-        for field in arcpy.ListFields(self.joined_routes):
-            if not field.required and field.name.upper() not in keep:
-                delete_fields.append(field.name)
-        
-        # Delete unwanted fields
-        if delete_fields:
-            arcpy.management.DeleteField(self.joined_routes, delete_fields)
-            print(f"Deleted {len(delete_fields)} fields.")
-            return self.joined_routes
-        else:
-            print("No fields to delete.")
-  
     def LR(self,data):
         '''
         performs ArcPy linear refrencing tools until an event table is created 
         '''
         #performs LR and returns and event table 
         arcpy.env.overwriteOutput = True
-        arcpy.lr.CreateRoutes(self.joined_routes, "RoadID", self.lr_routes, "LENGTH")  
+        arcpy.management.Dissolve(self.joined_routes,"roads", "RoadID")
+        arcpy.lr.CreateRoutes("roads", "RoadID", self.lr_routes, "LENGTH")  
         
         #dissolve keep by whatever attribute we are using
         arcpy.management.Dissolve(self.joined_routes,self.diss, data)
@@ -191,15 +141,62 @@ class ANR_LRS:
                                    "RoadID", "0.5 Feet", "event_table",
                                    "RoadID LINE FROM_M TO_M")
         
-        #when creating a new event table, uncomment this code and change the names of the excel files 
-        '''
-        arcpy.conversion.TableToExcel(
-            Input_Table="event_table",
-            Output_Excel_File=r"event_table")
-        '''
+        #manually export an event table to arcgis online
+        
          #path would need to be changed
-    
-    def update_xl(self):
+    def load_hosted_table(self, portal_url, item_id, username=None, password=None):
+        """
+        Signs in to Portal/AGOL (if credentials are given) and resolves a
+        hosted table's item ID to the actual feature/table service URL
+        (e.g. ".../FeatureServer/0"), storing it on self.hosted_table_path.
+
+        Passing an item ID directly to a geoprocessing tool doesn't work -
+        the item ID only identifies metadata about the item in Portal.
+        The tool needs the concrete service URL, which we get back from
+        the item's "url" field.
+        """
+        if username and password:
+            arcpy.SignInToPortal(portal_url, username, password)
+
+        # Pull a sign-in token if one is available, so private/org items resolve too
+        token = None
+        try:
+            signin = arcpy.GetSigninToken()
+            if signin:
+                token = signin.get("token")
+        except Exception:
+            token = None
+
+        item_info_url = f"{portal_url.rstrip('/')}/sharing/rest/content/items/{item_id}"
+        params = {"f": "json"}
+        if token:
+            params["token"] = token
+
+        response = requests.get(item_info_url, params=params, timeout=30)
+        response.raise_for_status()
+        item_info = response.json()
+
+        if "error" in item_info:
+            raise RuntimeError(f"Could not resolve hosted table item '{item_id}': {item_info['error']}")
+
+        service_url = item_info.get("url")
+        if not service_url:
+            raise RuntimeError(
+                f"Item '{item_id}' has no service URL - it may not be a hosted feature/table layer."
+            )
+
+        # Hosted tables are exposed as a layer/table index under the FeatureServer
+        # (e.g. .../FeatureServer/0). If the item URL doesn't already point at a
+        # specific layer, default to index 0.
+        last_segment = service_url.rstrip("/").split("/")[-1]
+        if not last_segment.isdigit():
+            service_url = f"{service_url.rstrip('/')}/0"
+
+        self.hosted_table_path = service_url
+        return self.hosted_table_path
+
+        
+    def update_xl(self,event_table):
         '''
         updates the LR routes from the excel table
     
@@ -208,11 +205,20 @@ class ANR_LRS:
         routes
 
         ''' 
-        #when bringing in an excel table, uncomment the line below and change the path
-        # arcpy.conversion.ExcelToTable(r"C:\Users\soleary\Documents\ArcGIS\Projects\MyProject\event_table12.xls", self.events, "event_table")
+        
+        
+        #if load hosted table is buggy/not working, drag and drop the event table you want into contents from the portal part of catalog
+        '''
+        self.load_hosted_table(
+            "https://www.arcgis.com",
+            "f91fe621893e4a1ab64b58221b117649",
+            username="",
+            password=""
+        )        
+        '''
         
         #change "event table" to self.events 
-        arcpy.lr.MakeRouteEventLayer(self.lr_routes,"RoadID","event_table","RoadID LINE FROM_M TO_M",self.public)
+        arcpy.lr.MakeRouteEventLayer(self.lr_routes,"RoadID",event_table,"RoadID LINE FROM_M TO_M",self.public)
         return self.public
         # export public layer as web layer, add to web map
     
@@ -222,16 +228,13 @@ class ANR_LRS:
 
         '''
         self.clean()
-        #self.remove_columns(data)
-        print("columns removed")
+        print("duplicates removed")
         self.add_id()
         print("ids created")
-        #removes frivolous columns from the id creation process
-       # self.remove_columns(data)        
+           
         self.LR(data)
-        
         print("routes created")
-        self.update_xl() 
+        self.update_xl(event_table) 
         print("event layer created")
         
         

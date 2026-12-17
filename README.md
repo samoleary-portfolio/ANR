@@ -7,7 +7,7 @@ This repository contains code and files pertaining to my 2026 Summer Internship 
 | :--- | :--- |:--- |
 | **ANR_Linear_Refrencing** | Object-oriented Functions transitioning ANR Routes to a LRS| Yes |
 | **ANR_event_layer** | Draft function for producing an new event layer | No |
-| **ANR_road_id* | Draft function for assigning road ids to segments | No |
+| **ANR_road_id** | Draft function for assigning road ids to segments | No |
 | **LR71** | Local Backup on 7/1/26| No |
 | **LR71** | Local Backup on 7/7/26| No |
 | **REI_analysis** |A reproducible script for REI Analysis | Yes |

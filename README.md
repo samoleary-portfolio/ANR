@@ -1,7 +1,20 @@
-# samoleary
+# ANR
 
-This repository contain a synopsis of several technical projects I have undertaken in classes at Middlebbury College, independent projects, and internships. 
+This repository contains code and files pertaining to my 2026 Summer Internship at the Vermont Agency for Natural Resources. This repository was used primary as a secondary file backup for ArcPy and ArcGIS Geoprocessing work being done locally on a PC. This internship consisted primarily of two projects: building a linear referencing system (LRS) for ANR Routes and analyzing high priority roads from the state of Vermont's Road Erosion Inventory. File descriptions are in the table below, but the final copies for the two projects can be found in ANR_Linear_Refrencing and REI_Analysis, respectively. 
 
-The R files titled final_functions, final_workflow, and multivariable_stats are associated with a independent project titled: Revising the Megalopolis: Empirical Methods for Defining Megapolitan Regions that was presented at the American Association of Geographers Annual Meeting in San Francisco in March 2026. These files consist of my spatial analysis workflow and statistical analysis that I used to achieve my results, which found that prior megapolitan delineations were flawed, and that there could be a 'sweet spot' for urban agglomerations between 2-5 million people where standards of living were in fact higher than the larger agglomerations (5 Million+)  
 
-ANR Linear Refrencing, as well as much of the ANR branch, is part of an ongoing internship with the Vermont Agency for Natural Resources. They consist of Python/ArcPY files that contains a class and functions prepares data for and implements dynamic segmentation on routes for the Vermont Agency of Natural Resources.
+| File Name | Description | Final? |
+| :--- | :--- |:--- |
+| **ANR_Linear_Refrencing** | Object-oriented Functions transitioning ANR Routes to a LRS| Yes |
+| **ANR_event_layer** | Draft function for producing an new event layer | No |
+| **ANR_road_id* | Draft function for assigning road ids to segments | No |
+| **LR71** | Local Backup on 7/1/26| No |
+| **LR71** | Local Backup on 7/7/26| No |
+| **REI_analysis** |A reproducible script for REI Analysis | Yes |
+| **check_xl_edits** |Draft Functions for checking if an excel event table has been edited | No |
+
+
+
+
+
+
